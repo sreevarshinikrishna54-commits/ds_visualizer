@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Structures Interactive Visualizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    @keyframes popScale {
+      0% { transform: scale(0.82); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .anim-pop { animation: popScale 0.25s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-150">
+
+  <!-- Mobile Top Header & Quick Topic Selector -->
+  <header class="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 py-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="openDrawerBtn" type="button" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95" aria-label="Open menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <select id="mobileTopicSelect" aria-label="Select Data Structure Topic" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 truncate focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <!-- Populated by JS -->
+        </select>
+      </div>
+      <button id="themeBtnMobile" type="button" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 shrink-0" aria-label="Toggle Theme">
+        <span class="dark:hidden text-xs font-bold px-1">Dark</span>
+        <span class="hidden dark:inline text-xs font-bold px-1">Light</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="flex min-h-screen w-full">
+    <!-- Mobile Drawer Overlay -->
+    <div id="drawerBackdrop" class="fixed inset-0 z-40 bg-slate-950/60 hidden lg:hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebarDrawer" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-mono font-bold text-sm flex items-center justify-center shadow">DS</div>
+          <div>
+            <div class="font-extrabold text-sm tracking-tight">Data Structures</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Step-by-Step Operations</div>
+          </div>
+        </div>
+        <button id="themeBtnDesktop" type="button" class="hidden lg:inline-flex px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <span class="dark:hidden">Dark Mode</span>
+          <span class="hidden dark:inline">Light Mode</span>
+        </button>
+        <button id="closeDrawerBtn" type="button" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close menu">✕</button>
+      </div>
+
+      <nav id="sidebarNav" class="flex-1 overflow-y-auto p-2.5 space-y-1">
+        <!-- Populated by JS -->
+      </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 flex flex-col">
+      <!-- Topic Header -->
+      <div class="bg-white dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-7 py-4">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="headerBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-mono text-xs font-bold">01 / 09</span>
+              <h1 id="headerTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight">Stack (LIFO)</h1>
+            </div>
+            <p id="headerSubtitle" class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">Last-In, First-Out linear data structure with Push, Pop, and Peek operations.</p>
+          </div>
+
+          <!-- View Switcher -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start shrink-0">
+            <button type="button" data-view="all" class="view-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">All</button>
+            <button type="button" data-view="sim" class="view-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400">Simulator</button>
+            <button type="button" data-view="notes" class="view-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400">Examples & Notes</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Grid -->
+      <div class="flex-1 p-3 sm:p-6 max-w-6xl w-full mx-auto">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+          <!-- Left Column: Interactive Controls + Stage + Step Log -->
+          <section id="simColumn" class="xl:col-span-7 space-y-4">
+            <!-- Controls Card -->
+            <div id="controlsBox" class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <!-- Controls rendered dynamically -->
+            </div>
+
+            <!-- Interactive Visual Stage -->
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+              <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900">
+                <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Interactive Stage</span>
+                <span id="stageStatusTag" class="text-xs font-mono font-semibold text-indigo-500">Ready</span>
+              </div>
+              <div id="stageCanvas" class="p-4 sm:p-6 min-h-[300px] flex flex-col items-center justify-center overflow-x-auto">
+                <!-- Diagram rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- Step-by-Step Execution Trace -->
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+              <div class="px-4 py-2 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Step-by-Step Trace</span>
+                <button id="clearTraceBtn" type="button" class="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">Clear Log</button>
+              </div>
+              <div id="liveBanner" class="px-4 py-3 bg-indigo-500/10 border-b border-indigo-500/20 text-xs sm:text-sm font-medium text-indigo-700 dark:text-indigo-300">
+                Choose an operation above to trace each step.
+              </div>
+              <div id="traceHistory" class="p-3 max-h-44 overflow-y-auto space-y-1.5 font-mono text-xs text-slate-600 dark:text-slate-300">
+                <!-- Trace items -->
+              </div>
+            </div>
+          </section>
+
+          <!-- Right Column: Real-Life Example, Rules, and Complexity -->
+          <aside id="notesColumn" class="xl:col-span-5">
+            <div id="notesBox" class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+              <!-- Notes rendered dynamically -->
+            </div>
+          </aside>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // TOPIC DEFINITIONS (EXACT ORDER 01 TO 09)
+      // =========================================================================
+      const TOPICS = [
+        {
+          id: 'stack',
+          num: '01',
+          title: 'Stack (LIFO)',
+          short: '01. Stack (LIFO)',
+          subtitle: 'Last-In, First-Out structure where Push and Pop happen only at the TOP.',
+          exampleHeading: 'Cafeteria Plate Dispenser & Gym Weight Plates',
+          exampleText: 'In a cafeteria plate dispenser or on a gym barbell sleeve, you load weight plates one after another onto the open end (Push). When unloading, you must remove the outermost plate on top first (Pop)—you cannot slide a middle plate out without removing the ones above it.',
+          rules: [
+            '<strong>TOP Pointer:</strong> Tracks the index of the topmost item. Starts at <code>-1</code> when empty.',
+            '<strong>Push(val):</strong> Checks if <code>TOP == MAX - 1</code> (Overflow). Otherwise increments <code>TOP</code> and places <code>val</code>.',
+            '<strong>Pop():</strong> Checks if <code>TOP == -1</code> (Underflow). Otherwise removes <code>stack[TOP]</code> and decrements <code>TOP</code>.',
+            '<strong>Peek():</strong> Reads <code>stack[TOP]</code> without modifying the stack.'
+          ],
+          complexity: { access: 'O(n)', search: 'O(n)', insert: 'O(1)', delete: 'O(1)' },
+          uses: 'Browser Back button history, Undo/Redo in text editors, and function call stacks.'
+        },
+        {
+          id: 'hanoi',
+          num: '02',
+          title: 'Tower of Hanoi',
+          short: '02. Tower of Hanoi',
+          subtitle: 'Step-by-step disk transfers showing how recursion uses the call stack.',
+          exampleHeading: 'Stacked Ceramic Rings on Wooden Pegs',
+          exampleText: 'Imagine three ceramic rings of decreasing diameter stacked on Peg A, and you want to move the entire tower to Peg C using Peg B as a spare stand. Because a larger ring can never rest on top of a smaller ring, you first shift the top N-1 rings onto Peg B, move the largest ring to Peg C, and then move the N-1 rings from Peg B onto Peg C.',
+          rules: [
+            '<strong>Rule 1:</strong> Only one disk can be moved at a time, taken from the top of a peg.',
+            '<strong>Rule 2:</strong> A larger disk can never be placed on top of a smaller disk.',
+            '<strong>3-Step Recursion:</strong> Move <code>N-1</code> disks from <strong>A → B</strong>, move Disk <code>N</code> from <strong>A → C</strong>, then move <code>N-1</code> disks from <strong>B → C</strong>.',
+            '<strong>Exact Move Count:</strong> Always requires <code>2ⁿ - 1</code> moves (3 disks = 7 moves, 4 disks = 15 moves).'
+          ],
+          complexity: { access: '—', search: '—', insert: 'O(2ⁿ) time', delete: 'O(n) stack' },
+          uses: 'Demonstrates recursive function call stacks, divide-and-conquer logic, and backup rotation schedules.'
+        },
+        {
+          id: 'queue',
+          num: '03',
+          title: 'Queue (Linear & Circular)',
+          short: '03. Queue',
+          subtitle: 'First-In, First-Out (FIFO) structure managed with FRONT and REAR pointers.',
+          exampleHeading: 'Metro Ticket Counter vs. Airport Luggage Conveyor Belt',
+          exampleText: 'At a metro ticket line (<strong>Linear Queue</strong>), the first person in line gets served first. In a fixed-size array, once REAR hits the last index, new people are blocked even if people at the front have left. An airport luggage carousel (<strong>Circular Queue</strong>) solves this by wrapping REAR back to index 0 using modulo arithmetic.',
+          rules: [
+            '<strong>Enqueue(val):</strong> Adds a new item at the <code>REAR</code> pointer.',
+            '<strong>Dequeue():</strong> Removes the oldest item from the <code>FRONT</code> pointer.',
+            '<strong>Linear Queue Limit:</strong> Stops when <code>REAR == SIZE - 1</code> even if front slots are empty.',
+            '<strong>Circular Wrap-Around:</strong> Advances pointers via <code>(index + 1) % SIZE</code> so vacated slots are reused.'
+          ],
+          complexity: { access: 'O(n)', search: 'O(n)', insert: 'O(1)', delete: 'O(1)' },
+          uses: 'Printer job spoolers, customer call center queues, CPU task scheduling, and network packet buffers.'
+        },
+        {
+          id: 'sll',
+          num: '04',
+          title: 'Singly Linked List',
+          short: '04. Singly Linked List',
+          subtitle: 'Chain of nodes where each node stores data and a pointer to the next node.',
+          exampleHeading: 'Coupled Train Coaches',
+          exampleText: 'Think of a passenger train where the engine is <strong>HEAD</strong>. Each coach holds passengers (<strong>Data</strong>) and has one coupling hook linking it to the next coach behind it (<strong>Next Pointer</strong>). The last coach has nothing coupled behind it (<strong>NULL</strong>). Adding or removing a coach at the front only changes one coupling hook.',
+          rules: [
+            '<strong>Node Structure:</strong> Two parts: <code>[ Data | Next ]</code>.',
+            '<strong>Insert Head:</strong> Point <code>newNode.next = HEAD</code>, then set <code>HEAD = newNode</code> in <code>O(1)</code> time.',
+            '<strong>Insert Tail:</strong> Walk from <code>HEAD</code> until <code>curr.next == NULL</code>, then link <code>curr.next = newNode</code>.',
+            '<strong>Search:</strong> Start at <code>HEAD</code> and follow <code>next</code> pointers one node at a time until found or <code>NULL</code>.'
+          ],
+          complexity: { access: 'O(n)', search: 'O(n)', insert: 'O(1) head', delete: 'O(1) head' },
+          uses: 'Dynamic memory allocation, music playlists, and adjacency lists in graph representations.'
+        },
+        {
+          id: 'sparse',
+          num: '05',
+          title: 'Sparse Matrix',
+          short: '05. Sparse Matrix',
+          subtitle: 'Compact 3-Tuple representation for matrices where most cells are zero.',
+          exampleHeading: 'College Attendance Sheet & Chessboard State',
+          exampleText: 'In an attendance sheet for 500 students across 40 elective courses where each student takes only 3 courses, over 90% of the table is zero. Similarly, on an 8×8 chessboard mid-game, most squares are empty. Instead of storing all empty cells, we only record non-zero entries as <code>(Row, Column, Value)</code>.',
+          rules: [
+            '<strong>Sparse Condition:</strong> A matrix is sparse when the majority of its elements are <code>0</code>.',
+            '<strong>3-Tuple Triplet Table:</strong> Row 0 holds metadata <code>[TotalRows, TotalCols, NonZeroCount]</code>; subsequent rows store <code>[Row, Col, Value]</code> for each non-zero entry.',
+            '<strong>Memory Benefit:</strong> Saves space whenever <code>3 × (NonZero + 1) &lt; Rows × Cols</code>.'
+          ],
+          complexity: { access: 'O(k)', search: 'O(k)', insert: 'O(k)', delete: 'O(k)' },
+          uses: 'Movie recommendation rating matrices, social network connection matrices, and scientific simulations.'
+        },
+        {
+          id: 'cll',
+          num: '06',
+          title: 'Circular Linked List',
+          short: '06. Circular Linked List',
+          subtitle: 'Linked list where the last node points directly back to the HEAD node.',
+          exampleHeading: 'Multiplayer Ludo or Uno Turn Circle',
+          exampleText: 'In a 4-player game of Ludo or Uno, turns pass from Player 1 → Player 2 → Player 3 → Player 4, and then immediately back to Player 1. There is no NULL dead-end—the pointers form a closed loop.',
+          rules: [
+            '<strong>Closed Loop:</strong> <code>TAIL.next</code> always points to <code>HEAD</code> instead of <code>NULL</code>.',
+            '<strong>Loop Termination:</strong> Traversal stops when the pointer returns to <code>HEAD</code>.',
+            '<strong>Full Reachability:</strong> Starting at any node, following <code>next</code> visits every node in the ring.'
+          ],
+          complexity: { access: 'O(n)', search: 'O(n)', insert: 'O(1) w/ tail', delete: 'O(n)' },
+          uses: 'Round-robin CPU time-slice scheduling, multiplayer board game turns, and repeating media playlists.'
+        },
+        {
+          id: 'traversal',
+          num: '07',
+          title: 'Binary Tree & Traversals',
+          short: '07. Binary Tree & Traversals',
+          subtitle: 'General hierarchical tree (up to 2 children per node) with Inorder, Preorder, and Postorder traversals.',
+          exampleHeading: 'Company Org Chart & Nested Folder Directory',
+          exampleText: 'In a company org chart or computer folder directory, each manager or folder can have up to two direct branches (Left and Right) without needing values to be sorted. Listing folders top-down follows <strong>Preorder</strong> (Root → Left → Right), while summing folder sizes from bottom files upward follows <strong>Postorder</strong> (Left → Right → Root).',
+          rules: [
+            '<strong>General Binary Tree:</strong> Every node has at most 2 children (Left and Right), inserted in level-order without sorting rules.',
+            '<strong>Inorder (Left → Root → Right):</strong> Visit left subtree, process current node, then visit right subtree.',
+            '<strong>Preorder (Root → Left → Right):</strong> Process current node first, then left subtree, then right subtree.',
+            '<strong>Postorder (Left → Right → Root):</strong> Visit left and right subtrees before processing current node.'
+          ],
+          complexity: { access: 'O(n)', search: 'O(n)', insert: 'O(n)', delete: 'O(n)' },
+          uses: 'File system hierarchies, HTML DOM trees, and arithmetic expression evaluation.'
+        },
+        {
+          id: 'bst',
+          num: '08',
+          title: 'Binary Search Tree (BST)',
+          short: '08. Binary Search Tree (BST)',
+          subtitle: 'Ordered binary tree where every left child is smaller and every right child is larger.',
+          exampleHeading: 'Looking Up a Word in a Physical Dictionary',
+          exampleText: 'Unlike a general Binary Tree, a Binary Search Tree keeps values sorted. When looking up a word in a printed dictionary, you open near the middle: if your word comes alphabetically earlier, you search the left half; if later, you search the right half. Every step cuts the remaining search space in half.',
+          rules: [
+            '<strong>BST Property:</strong> All keys in the left subtree are <code>&lt; node.val</code>; all keys in the right subtree are <code>&gt; node.val</code>.',
+            '<strong>Search & Insert:</strong> Compare with the current node—branch Left if smaller, Right if larger.',
+            '<strong>Delete (3 Cases):</strong> Leaf (remove directly), 1 child (replace with child), 2 children (replace with <strong>Inorder Successor</strong>).'
+          ],
+          complexity: { access: 'O(log n)', search: 'O(log n)', insert: 'O(log n)', delete: 'O(log n)' },
+          uses: 'Database indexing, spell-check dictionaries, and dynamic sorted sets.'
+        },
+        {
+          id: 'avl',
+          num: '09',
+          title: 'AVL Tree (Self-Balancing)',
+          short: '09. AVL Tree',
+          subtitle: 'Height-balanced BST that performs automatic rotations whenever height difference exceeds 1.',
+          exampleHeading: 'Two-Pan Weighing Scale',
+          exampleText: 'If you insert sorted values like <code>10, 20, 30</code> into a plain BST, it becomes a skewed chain with <code>O(n)</code> search time. An AVL tree acts like a two-pan balance scale: whenever one subtree becomes taller than the other by <strong>2 levels</strong>, it automatically rotates nodes so both sides remain balanced.',
+          rules: [
+            '<strong>Balance Factor (BF):</strong> <code>BF = Height(Left) - Height(Right)</code>. Must stay in <code>{-1, 0, +1}</code>.',
+            '<strong>LL Rotation (BF = +2):</strong> Heavy on left-left → fixed with a single <strong>Right Rotation</strong>.',
+            '<strong>RR Rotation (BF = -2):</strong> Heavy on right-right → fixed with a single <strong>Left Rotation</strong>.',
+            '<strong>LR / RL Rotations:</strong> Zig-zag imbalance → fixed with a <strong>Double Rotation</strong>.'
+          ],
+          complexity: { access: 'O(log n)', search: 'O(log n)', insert: 'O(log n)', delete: 'O(log n)' },
+          uses: 'In-memory lookup tables and database engines needing guaranteed O(log n) worst-case search.'
+        }
+      ];
+
+      // =========================================================================
+      // GLOBAL STATE & HELPERS
+      // =========================================================================
+      let activeTopicId = 'stack';
+      let currentView = 'all';
+      let runningIntervals = [];
+
+      function stopAllIntervals() {
+        runningIntervals.forEach(id => clearInterval(id));
+        runningIntervals = [];
+      }
+
+      function registerInterval(fn, ms) {
+        const id = setInterval(fn, ms);
+        runningIntervals.push(id);
+        return id;
+      }
+
+      function setStatusTag(text) {
+        const el = document.getElementById('stageStatusTag');
+        if (el) el.textContent = text;
+      }
+
+      function logStep(message, tone = 'info') {
+        const banner = document.getElementById('liveBanner');
+        const history = document.getElementById('traceHistory');
+        if (!banner || !history) return;
+
+        banner.textContent = message;
+        banner.className = 'px-4 py-3 border-b text-xs sm:text-sm font-medium transition-colors ';
+        if (tone === 'error') {
+          banner.className += 'bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-300';
+        } else if (tone === 'success') {
+          banner.className += 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300';
+        } else if (tone === 'warn') {
+          banner.className += 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-300';
+        } else {
+          banner.className += 'bg-indigo-500/10 border-indigo-500/25 text-indigo-700 dark:text-indigo-300';
+        }
+
+        const now = new Date();
+        const stamp = now.toTimeString().slice(0, 8);
+        const row = document.createElement('div');
+        row.className = 'flex items-start gap-2 py-1 border-b border-slate-100 dark:border-slate-800/70 last:border-0';
+        row.innerHTML = `<span class="text-slate-400 shrink-0">[${stamp}]</span><span>${message}</span>`;
+        history.prepend(row);
+      }
+
+      function renderNotes(topic) {
+        const box = document.getElementById('notesBox');
+        if (!box) return;
+        box.innerHTML = `
+          <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+            <div class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-1">Real-Life Example</div>
+            <h2 class="font-bold text-sm text-slate-900 dark:text-white mb-1.5">${topic.exampleHeading}</h2>
+            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">${topic.exampleText}</p>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-2.5">Step-by-Step Rules</h3>
+            <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              ${topic.rules.map(rule => `
+                <li class="flex items-start gap-2.5">
+                  <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
+                  <span class="leading-relaxed">${rule}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-2">Time & Space Complexity</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono text-xs">
+              <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+                <div class="text-[10px] text-slate-400 uppercase">Access</div>
+                <div class="font-bold mt-0.5">${topic.complexity.access}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+                <div class="text-[10px] text-slate-400 uppercase">Search</div>
+                <div class="font-bold mt-0.5">${topic.complexity.search}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+                <div class="text-[10px] text-slate-400 uppercase">Insert</div>
+                <div class="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">${topic.complexity.insert}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+                <div class="text-[10px] text-slate-400 uppercase">Delete</div>
+                <div class="font-bold text-rose-600 dark:text-rose-400 mt-0.5">${topic.complexity.delete}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">Where It Is Used</div>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">${topic.uses}</p>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // SHARED SVG BINARY TREE DRAWER (TOPICS 07, 08, 09)
+      // =========================================================================
+      function renderTreeSVG(root, opts = {}) {
+        const { highlightVal = null, visitedSet = new Set(), showBF = false } = opts;
+        if (!root) {
+          return `<div class="py-12 font-mono text-xs sm:text-sm text-slate-400 text-center">Tree is empty. Insert a node to begin.</div>`;
+        }
+
+        const nodes = [];
+        const edges = [];
+
+        function computeCoords(node, depth, x, spread) {
+          if (!node) return;
+          const y = 36 + depth * 66;
+          nodes.push({ node, x, y });
+          if (node.left) {
+            const lx = x - spread;
+            const ly = 36 + (depth + 1) * 66;
+            edges.push({ x1: x, y1: y, x2: lx, y2: ly });
+            computeCoords(node.left, depth + 1, lx, spread * 0.54);
+          }
+          if (node.right) {
+            const rx = x + spread;
+            const ry = 36 + (depth + 1) * 66;
+            edges.push({ x1: x, y1: y, x2: rx, y2: ry });
+            computeCoords(node.right, depth + 1, rx, spread * 0.54);
+          }
+        }
+
+        computeCoords(root, 0, 300, 132);
+
+        const linesHTML = edges.map(e =>
+          `<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="currentColor" stroke-width="2" class="text-slate-300 dark:text-slate-700" />`
+        ).join('');
+
+        const circlesHTML = nodes.map(({ node, x, y }) => {
+          const isCurrent = highlightVal === node.val;
+          const isDone = visitedSet.has(node.val);
+          let circleStyle = 'fill-white dark:fill-slate-800 stroke-indigo-500';
+          let labelStyle = 'fill-slate-900 dark:fill-white';
+
+          if (isCurrent) {
+            circleStyle = 'fill-amber-500 stroke-amber-300';
+            labelStyle = 'fill-white';
+          } else if (isDone) {
+            circleStyle = 'fill-emerald-500/20 stroke-emerald-500';
+            labelStyle = 'fill-emerald-600 dark:fill-emerald-300';
+          }
+
+          const bfTag = showBF ? `
+            <rect x="${x + 14}" y="${y - 24}" width="32" height="16" rx="5" class="${Math.abs(node.bf) > 1 ? 'fill-rose-600' : 'fill-slate-700'}" />
+            <text x="${x + 30}" y="${y - 13}" text-anchor="middle" class="fill-white font-mono text-[9px] font-bold">BF:${node.bf >= 0 ? '+' + node.bf : node.bf}</text>
+          ` : '';
+
+          return `
+            <g>
+              <circle cx="${x}" cy="${y}" r="19" stroke-width="2.5" class="${circleStyle}" />
+              <text x="${x}" y="${y + 4}" text-anchor="middle" class="font-mono text-xs font-bold ${labelStyle}">${node.val}</text>
+              ${bfTag}
+            </g>
+          `;
+        }).join('');
+
+        return `
+          <svg viewBox="0 0 600 310" class="w-full max-w-xl h-auto select-none">
+            ${linesHTML}
+            ${circlesHTML}
+          </svg>
+        `;
+      }
+
+      // =========================================================================
+      // 01. STACK (LIFO)
+      // =========================================================================
+      function mountStack() {
+        const MAX = 6;
+        let items = [15, 28, 42];
+        let peekIdx = -1;
+
+        document.getElementById('controlsBox').innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="stkInput" type="number" placeholder="Value (e.g. 75)" class="w-32 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="stkPush" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold">Push</button>
+            <button id="stkPop" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold">Pop</button>
+            <button id="stkPeek" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold">Peek</button>
+            <button id="stkClear" type="button" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs sm:text-sm font-bold">Clear</button>
+          </div>
+        `;
+
+        function draw() {
+          setStatusTag(`Max: ${MAX} | TOP = ${items.length - 1}`);
+          let rows = '';
+          for (let i = MAX - 1; i >= 0; i--) {
+            const filled = i < items.length;
+            const isTop = i === items.length - 1;
+            const isPeeked = i === peekIdx;
+            rows += `
+              <div class="flex items-center gap-2.5 w-full max-w-xs">
+                <span class="w-10 text-right font-mono text-xs text-slate-400">[${i}]</span>
+                <div class="flex-1 h-10 rounded-xl border-2 flex items-center justify-center font-mono font-bold text-sm ${
+                  filled
+                    ? (isPeeked
+                        ? 'bg-amber-500/20 border-amber-500 text-amber-500'
+                        : 'bg-indigo-600/15 border-indigo-500 text-indigo-600 dark:text-indigo-300 anim-pop')
+                    : 'border-dashed border-slate-300 dark:border-slate-700 text-slate-400/50 text-xs font-normal'
+                }">
+                  ${filled ? items[i] : 'empty'}
+                </div>
+                <span class="w-16 font-mono text-[11px] font-bold text-emerald-500">${isTop ? '← TOP' : ''}</span>
+              </div>
+            `;
+          }
+          document.getElementById('stageCanvas').innerHTML = `
+            <div class="flex flex-col items-center w-full">
+              <div class="text-[11px] font-mono text-slate-400 mb-2">▲ Open Top (Push & Pop here)</div>
+              <div class="p-3 rounded-b-2xl border-x-4 border-b-4 border-slate-300 dark:border-slate-700 space-y-1.5 w-full max-w-sm flex flex-col items-center bg-slate-50/60 dark:bg-slate-950/40">
+                ${rows}
+              </div>
+              ${items.length === 0 ? '<div class="mt-2 font-mono text-xs text-rose-400">TOP = -1 (Empty Stack)</div>' : ''}
+            </div>
+          `;
+        }
+
+        document.getElementById('stkPush').onclick = () => {
+          peekIdx = -1;
+          const inp = document.getElementById('stkInput');
+          const val = inp.value !== '' ? Number(inp.value) : Math.floor(Math.random() * 89) + 10;
+          inp.value = '';
+          if (items.length >= MAX) {
+            logStep(`Stack Overflow! Cannot push ${val} because TOP (${items.length - 1}) is at MAX - 1.`, 'error');
+            return;
+          }
+          items.push(val);
+          peekIdx = items.length - 1;
+          draw();
+          logStep(`Push(${val}): Incremented TOP to ${items.length - 1} and inserted ${val}.`, 'success');
+        };
+
+        document.getElementById('stkPop').onclick = () => {
+          peekIdx = -1;
+          if (items.length === 0) {
+            logStep('Stack Underflow! Cannot pop when TOP = -1.', 'error');
+            return;
+          }
+          const popped = items.pop();
+          draw();
+          logStep(`Pop(): Removed ${popped} from TOP and decremented TOP to ${items.length - 1}.`, 'warn');
+        };
+
+        document.getElementById('stkPeek').onclick = () => {
+          if (items.length === 0) {
+            logStep('Peek(): Stack is empty (TOP = -1).', 'error');
+            return;
+          }
+          peekIdx = items.length - 1;
+          draw();
+          logStep(`Peek(): Top element at index [${peekIdx}] is ${items[peekIdx]}.`, 'info');
+        };
+
+        document.getElementById('stkClear').onclick = () => {
+          items = [];
+          peekIdx = -1;
+          draw();
+          logStep('Cleared stack. TOP reset to -1.', 'warn');
+        };
+
+        draw();
+        logStep('Stack initialized with [15, 28, 42]. TOP = 2.');
+      }
+
+      // =========================================================================
+      // 02. TOWER OF HANOI (STEP-BY-STEP)
+      // =========================================================================
+      function mountHanoi() {
+        let diskCount = 3;
+        let timeline = [];
+        let stepIdx = 0;
+        let autoTimer = null;
+
+        function buildMoves(n) {
+          const rods = {
+            A: Array.from({ length: n }, (_, i) => n - i),
+            B: [],
+            C: []
+          };
+          const list = [{
+            rods: JSON.parse(JSON.stringify(rods)),
+            movedDisk: null,
+            from: null,
+            to: null,
+            msg: `Start: ${n} disks on Peg A. Minimum moves needed = ${Math.pow(2, n) - 1}.`,
+            stack: [`Hanoi(${n}, A → C, aux B)`]
+          }];
+
+          function recurse(k, src, dst, aux, callChain) {
+            if (k === 0) return;
+            recurse(k - 1, src, aux, dst, [...callChain, `Hanoi(${k - 1}, ${src} → ${aux})`]);
+            const d = rods[src].pop();
+            rods[dst].push(d);
+            list.push({
+              rods: JSON.parse(JSON.stringify(rods)),
+              movedDisk: d,
+              from: src,
+              to: dst,
+              msg: `Move Disk ${d} from Peg ${src} → Peg ${dst}`,
+              stack: [...callChain, `Move Disk ${d}: ${src} → ${dst}`]
+            });
+            recurse(k - 1, aux, dst, src, [...callChain, `Hanoi(${k - 1}, ${aux} → ${dst})`]);
+          }
+
+          recurse(n, 'A', 'C', 'B', [`Hanoi(${n}, A → C)`]);
+          return list;
+        }
+
+        document.getElementById('controlsBox').innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <select id="hanoiSelect" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono font-bold">
+              <option value="3" selected>3 Disks (7 Moves)</option>
+              <option value="4">4 Disks (15 Moves)</option>
+            </select>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="hPrev" type="button" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">◀ Prev</button>
+              <button id="hPlay" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">▶ Play</button>
+              <button id="hNext" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Next ▶</button>
+              <button id="hReset" type="button" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Reset</button>
+            </div>
+          </div>
+        `;
+
+        const palette = [
+          'bg-rose-500',
+          'bg-amber-500',
+          'bg-emerald-500',
+          'bg-indigo-500'
+        ];
+
+        function pauseAuto() {
+          if (autoTimer) {
+            clearInterval(autoTimer);
+            autoTimer = null;
+            const btn = document.getElementById('hPlay');
+            if (btn) btn.textContent = '▶ Play';
+          }
+        }
+
+        function draw() {
+          const snap = timeline[stepIdx];
+          setStatusTag(`Move ${stepIdx} / ${timeline.length - 1}`);
+          const pegs = [
+            { key: 'A', name: 'Peg A (Source)' },
+            { key: 'B', name: 'Peg B (Helper)' },
+            { key: 'C', name: 'Peg C (Target)' }
+          ];
+
+          const pegHTML = pegs.map(p => {
+            const stackArr = snap.rods[p.key];
+            const isDst = snap.to === p.key;
+            const disksHTML = stackArr.map(d => {
+              const w = 36 + d * 15;
+              const active = snap.movedDisk === d && isDst;
+              return `
+                <div style="width:${w}%" class="h-6 rounded-lg ${palette[(d - 1) % palette.length]} text-white font-mono text-[11px] font-bold flex items-center justify-center shadow ${active ? 'ring-2 ring-white scale-105' : ''}">
+                  Disk ${d}
+                </div>
+              `;
+            }).join('');
+
+            return `
+              <div class="flex-1 flex flex-col items-center">
+                <div class="relative w-full h-36 flex flex-col-reverse items-center pb-1">
+                  <div class="absolute bottom-0 w-2 h-32 rounded-t-full ${isDst ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}"></div>
+                  <div class="relative z-10 w-full flex flex-col-reverse items-center gap-1">${disksHTML}</div>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-400 dark:bg-slate-600"></div>
+                <span class="mt-1.5 font-mono text-[11px] font-bold text-slate-600 dark:text-slate-300">${p.name}</span>
+              </div>
+            `;
+          }).join('');
+
+          document.getElementById('stageCanvas').innerHTML = `
+            <div class="w-full space-y-4">
+              <div class="grid grid-cols-3 gap-2 sm:gap-5 items-end pt-2">${pegHTML}</div>
+              <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                <div class="text-[10px] font-mono uppercase text-slate-400 mb-1">Recursion Call Stack</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${snap.stack.map((frame, i) => `
+                    <span class="px-2 py-0.5 rounded-md font-mono text-[11px] ${i === snap.stack.length - 1 ? 'bg-indigo-600 text-white font-bold' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'}">${frame}</span>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        function goNext() {
+          if (stepIdx < timeline.length - 1) {
+            stepIdx++;
+            draw();
+            const s = timeline[stepIdx];
+            logStep(`Move ${stepIdx}/${timeline.length - 1}: ${s.msg}`, stepIdx === timeline.length - 1 ? 'success' : 'info');
+          } else {
+            pauseAuto();
+          }
+        }
+
+        function resetAll() {
+          pauseAuto();
+          timeline = buildMoves(diskCount);
+          stepIdx = 0;
+          draw();
+          logStep(timeline[0].msg, 'info');
+        }
+
+        document.getElementById('hanoiSelect').onchange = (e) => {
+          diskCount = Number(e.target.value);
+          resetAll();
+        };
+        document.getElementById('hNext').onclick = () => { pauseAuto(); goNext(); };
+        document.getElementById('hPrev').onclick = () => {
+          pauseAuto();
+          if (stepIdx > 0) {
+            stepIdx--;
+            draw();
+            logStep(`Back to Move ${stepIdx}: ${timeline[stepIdx].msg}`, 'warn');
+          }
+        };
+        document.getElementById('hReset').onclick = resetAll;
+        document.getElementById('hPlay').onclick = () => {
+          if (autoTimer) {
+            pauseAuto();
+          } else {
+            if (stepIdx === timeline.length - 1) stepIdx = 0;
+            document.getElementById('hPlay').textContent = '⏸ Pause';
+            autoTimer = registerInterval(goNext, 900);
+          }
+        };
+
+        resetAll();
+      }
+
+      // =========================================================================
+      // 03. QUEUE (LINEAR & CIRCULAR)
+      // =========================================================================
+      function mountQueue() {
+        const CAP = 6;
+        let qMode = 'circular';
+        let buf = [10, 20, 30, null, null, null];
+        let front = 0;
+        let rear = 2;
+
+        document.getElementById('controlsBox').innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="qInput" type="number" placeholder="Value" class="w-24 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono" />
+              <button id="qEnq" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold">Enqueue</button>
+              <button id="qDeq" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold">Dequeue</button>
+              <button id="qReset" type="button" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs sm:text-sm font-bold">Reset</button>
+            </div>
+            <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <button id="btnCircular" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 shadow-sm">Circular</button>
+              <button id="btnLinear" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500">Linear</button>
+            </div>
+          </div>
+        `;
+
+        function draw() {
+          setStatusTag(`${qMode.toUpperCase()} | F=${front}, R=${rear}`);
+          const cells = buf.map((v, i) => `
+            <div class="flex flex-col items-center">
+              <div class="h-5 font-mono text-[10px] font-bold text-emerald-500">${i === front && front !== -1 ? 'FRONT ▼' : ''}</div>
+              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-2 flex flex-col items-center justify-center font-mono ${
+                v !== null
+                  ? 'bg-indigo-600/15 border-indigo-500 text-indigo-600 dark:text-indigo-300 font-bold text-sm anim-pop'
+                  : 'border-dashed border-slate-300 dark:border-slate-700 text-slate-400 text-xs'
+              }">
+                <span>${v !== null ? v : '—'}</span>
+                <span class="text-[9px] text-slate-400 font-normal">[${i}]</span>
+              </div>
+              <div class="h-5 font-mono text-[10px] font-bold text-amber-500">${i === rear && rear !== -1 ? '▲ REAR' : ''}</div>
+            </div>
+          `).join('');
+
+          document.getElementById('stageCanvas').innerHTML = `
+            <div class="flex flex-col items-center gap-3">
+              <div class="flex flex-wrap items-center justify-center gap-2">${cells}</div>
+              <div class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 font-mono text-[11px] text-slate-500 dark:text-slate-400 text-center">
+                ${qMode === 'circular'
+                  ? 'Circular Queue wraps index [5] back to [0] via (REAR + 1) % 6'
+                  : 'Linear Queue blocks Enqueue once REAR reaches [5], even if front slots are free'}
+              </div>
+            </div>
+          `;
+        }
+
+        document.getElementById('qEnq').onclick = () => {
+          const inp = document.getElementById('qInput');
+          const val = inp.value !== '' ? Number(inp.value) : Math.floor(Math.random() * 89) + 10;
+          inp.value = '';
+
+          if (qMode === 'linear') {
+            if (rear === CAP - 1) {
+              logStep(`Linear Queue Overflow! REAR is at [${CAP - 1}]. Front empty slots cannot be reused.`, 'error');
+              return;
+            }
+            if (front === -1) front = 0;
+            rear++;
+            buf[rear] = val;
+            draw();
+            logStep(`Linear Enqueue(${val}): Inserted at REAR [${rear}].`, 'success');
+          } else {
+            if ((rear + 1) % CAP === front) {
+              logStep(`Circular Queue Full! (REAR + 1) % ${CAP} == FRONT (${front}).`, 'error');
+              return;
+            }
+            if (front === -1) {
+              front = 0;
+              rear = 0;
+            } else {
+              rear = (rear + 1) % CAP;
+            }
+            buf[rear] = val;
+            draw();
+            logStep(`Circular Enqueue(${val}): Wrapped REAR to [${rear}] and inserted ${val}.`, 'success');
+          }
+        };
+
+        document.getElementById('qDeq').onclick = () => {
+          if (front === -1) {
+            logStep('Queue Underflow! Queue is empty.', 'error');
+            return;
+          }
+          const out = buf[front];
+          buf[front] = null;
+          if (front === rear) {
+            front = -1;
+            rear = -1;
+          } else if (qMode === 'linear') {
+            front++;
+          } else {
+            front = (front + 1) % CAP;
+          }
+          draw();
+          logStep(`Dequeue(): Removed ${out}. New FRONT = ${front}.`, 'warn');
+        };
+
+        function resetQ() {
+          buf = [10, 20, 30, null, null, null];
+          front = 0;
+          rear = 2;
+          draw();
+          logStep(`Queue reset in ${qMode.toUpperCase()} mode with [10, 20, 30].`);
+        }
+
+        document.getElementById('qReset').onclick = resetQ;
+        document.getElementById('btnCircular').onclick = () => {
+          qMode = 'circular';
+          document.getElementById('btnCircular').className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 shadow-sm';
+          document.getElementById('btnLinear').className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500';
+          resetQ();
+        };
+        document.getElementById('btnLinear').onclick = () => {
+          qMode = 'linear';
+          document.getElementById('btnLinear').className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 shadow-sm';
+          document.getElementById('btnCircular').className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500';
+          resetQ();
+        };
+
+        draw();
+        logStep('Queue initialized with [10, 20, 30]. Try Dequeue twice, then Enqueue to test wrap-around.');
+      }
+
+      // =========================================================================
+      // 04. SINGLY LINKED LIST
+      // =========================================================================
+      function mountSLL() {
+        let nodes = [12, 25, 38, 51];
+        let activeIdx = -1;
+
+        document.getElementById('controlsBox').innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="sllInput" type="number" placeholder="Value" class="w-24 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono" />
+            <button id="sllAddHead" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Head</button>
+            <button id="sllAddTail" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Tail</button>
+            <button id="sllDelHead" type="button" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">- Head</button>
+            <button id="sllSearch" type="button" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">Search</button>
+          </div>
+        `;
+
+        function draw() {
+          setStatusTag(`Length: ${nodes.length}`);
+          if (nodes.length === 0) {
+            document.getElementById('stageCanvas').innerHTML = `<div class="font-mono text-xs sm:text-sm text-slate-400">HEAD → <span class="px-2 py-1 rounded bg-rose-500/15 text-rose-400">NULL</span></div>`;
+            return;
+          }
+
+          const chain = nodes.map((val, idx) => `
+            <div class="flex items-center shrink-0 anim-pop">
+              <div class="flex flex-col items-center">
+                <span class="h-4 font-mono text-[10px] font-bold text-emerald-500">${idx === 0 ? 'HEAD ▼' : ''}</span>
+                <div class="flex rounded-xl border-2 overflow-hidden ${idx === activeIdx ? 'border-amber-500 ring-2 ring-amber-500/30' : 'border-indigo-500 bg-white dark:bg-slate-800'}">
+                  <div class="px-3 py-2 font-mono font-bold text-xs sm:text-sm border-r border-slate-200 dark:border-slate-700">${val}</div>
+                  <div class="px-2 py-2 bg-indigo-500/10 font-mono text-[10px] text-indigo-500 flex items-center">next</div>
+                </div>
+              </div>
+              <span class="px-1.5 text-indigo-500 font-bold">→</span>
+            </div>
+          `).join('');
+
+          document.getElementById('stageCanvas').innerHTML = `
+            <div class="w-full overflow-x-auto py-3">
+              <div class="flex items-center justify-start sm:justify-center min-w-max px-2">
+                ${chain}
+                <span class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 font-mono text-xs font-bold text-rose-500">NULL</span>
+              </div>
+            </div>
+          `;
+        }
+
+        function readVal() {
+          const inp = document.getElementById('sllInput');
+          const v = inp.value !== '' ? Number(inp.value) : Math.floor(Math.random() * 89) + 10;
+          inp.value = '';
+          return v;
+        }
+
+        document.getElementById('sllAddHead').onclick = () => {
+          stopAllIntervals();
+          const v = readVal();
+          nodes.unshift(v);
+          activeIdx = 0;
+          draw();
+          logStep(`Insert Head(${v}): Pointed new node to old HEAD, updated HEAD → ${v} in O(1).`, 'success');
+        };
+
+        document.getElementById('sllAddTail').onclick = () => {
+          stopAllIntervals();
+          const v = readVal();
+          nodes.push(v);
+          activeIdx = nodes.length - 1;
+          draw();
+          logStep(`Insert Tail(${v}): Traversed to end and linked node [${v}] → NULL.`, 'success');
+        };
+
+        document.getElementById('sllDelHead').onclick = () => {
+          stopAllIntervals();
+          if (!nodes.length) return logStep('List is already empty.', 'error');
+          const rem = nodes.shift();
+          activeIdx = 0;
+          draw();
+          logStep(`Delete Head(): Removed ${rem}, moved HEAD to ${nodes.length ? nodes[0] : 'NULL'}.`, 'warn');
+        };
+
+        document.getElementById('sllSearch').onclick = () => {
+          stopAllIntervals();
+          const raw = document.getElementById('sllInput').value;
+          if (raw === '') return logStep('Enter a value in the box first to search.', 'warn');
+          const target = Number(raw);
+          let step = 0;
+          const timer = registerInterval(() => {
+            if (step >= nodes.length) {
+              clearInterval(timer);
+              activeIdx = -1;
+              draw();
+              logStep(`Reached NULL. Value ${target} not found in list.`, 'error');
+              return;
+            }
+            activeIdx = step;
+            draw();
+            if (nodes[step] === target) {
+              clearInterval(timer);
+              logStep(`Found ${target} at Node #${step}!`, 'success');
+              return;
+            }
+            logStep(`Node #${step} is ${nodes[step]} ≠ ${target} → following next pointer...`, 'info');
+            step++;
+          }, 500);
+        };
+
+        draw();
+        logStep('Singly Linked List initialized: 12 → 25 → 38 → 51 → NULL.');
+      }
+
+      // =========================================================================
+      // 05. SPARSE MATRIX (3-TUPLE TRIPLET TABLE)
+      // =========================================================================
+      function mountSparse() {
+        const R = 4, C = 5;
+        let mat = [
+          [0, 0, 3, 0, 4],
+          [0, 0, 5, 7, 0],
+          [0, 0, 0, 0, 0],
+          [0, 2, 6, 0, 0]
+        ];
+
+        document.getElementById('controlsBox').innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-slate-600 dark:text-slate-300 font-medium">Tap any cell in the 4×5 matrix to toggle non-zero values:</span>
+            <div class="flex gap-2">
+              <button id="spZero" type="button" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">All Zeros</button>
+              <button id="spRand" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Random Sparse</button>
+            </div>
+          </div>
+        `;
+
+        function draw() {
+          const triplets = [];
+          for (let r = 0; r < R; r++) {
+            for (let c = 0; c < C; c++) {
+              if (mat[r][c] !== 0) triplets.push({ r, c, val: mat[r][c] });
+            }
+          }
+          const zeros = R * C - triplets.length;
+          setStatusTag(`${zeros}/${R * C} Zeros (${Math.round((zeros / (R * C)) * 100)}% Sparse)`);
+
+          document.getElementById('stageCanvas').innerHTML = `
+            <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+              <div class="flex flex-col items-center">
+                <div class="text-xs font-mono font-bold text-slate-500 mb-2">4×5 Matrix (20 cells)</div>
+                <div class="grid grid-cols-5 gap-1.5 p-2 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                  ${mat.map((row, r) => row.map((val, c) => `
+                    <button type="button" data-r="${r}" data-c="${c}" class="sp-cell w-10 h-10 sm:w-11 sm:h-11 rounded-xl font-mono text-xs font-bold flex flex-col items-center justify-center transition ${
+                      val !== 0 ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-slate-900 text-slate-400'
+                    }">
+                      <span>${val}</span>
+                      <span class="text-[8px] opacity-60">${r},${c}</span>
+                    </button>
+                  `).join('')).join('')}
+                </div>
+              </div>
+
+              <div class="flex flex-col items-center">
+                <div class="text-xs font-mono font-bold text-emerald-500 mb-2">3-Tuple Triplet Table (${triplets.length + 1} rows)</div>
+                <div class="w-full max-w-xs rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden font-mono text-xs">
+                  <div class="grid grid-cols-3 bg-slate-200/80 dark:bg-slate-800 font-bold py-1.5 text-center">
+                    <span>Row</span><span>Col</span><span>Value</span>
+                  </div>
+                  <div class="grid grid-cols-3 bg-amber-500/15 text-amber-600 dark:text-amber-300 font-bold py-1.5 text-center border-b border-slate-200 dark:border-slate-700">
+                    <span>${R}</span><span>${C}</span><span>${triplets.length} NZ</span>
+                  </div>
+                  <div class="max-h-40 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                    ${triplets.length === 0
+                      ? '<div class="p-3 text-center text-slate-400">No non-zero entries</div>'
+                      : triplets.map(t => `
+                        <div class="grid grid-cols-3 py-1.5 text-center bg-white dark:bg-slate-900">
+                          <span>${t.r}</span><span>${t.c}</span><span class="font-bold text-indigo-500">${t.val}</span>
+                        </div>
+                      `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          document.querySelectorAll('.sp-cell').forEach(btn => {
+            btn.onclick = () => {
+              const r = Number(btn.dataset.r);
+              const c = Number(btn.dataset.c);
+              mat[r][c] = mat[r][c] === 0 ? Math.floor(Math.random() * 9) + 1 : 0;
+              draw();
+              logStep(`Cell (${r}, ${c}) updated to ${mat[r][c]}. Triplet table recalculated.`, 'info');
+            };
+          });
+        }
+
+        document.getElementById('spZero').onclick = () => {
+          mat = Array.from({ length: R }, () => Array(C).fill(0));
+          draw();
+          logStep('Reset all cells to 0.', 'warn');
+        };
+
+        document.getElementById('spRand').onclick = () => {
+          mat = Array.from({ length: R }, () =>
+            Array.from({ length: C }, () => (Math.random() < 0.25 ? Math.floor(Math.random() * 9) + 1 : 0))
+          );
+          draw();
+          logStep('Generated random sparse matrix.', 'success');
+        };
+
+        draw();
+        logStep('Sparse Matrix loaded. Only non-zero coordinates are stored in the 3-Tuple table.');
+      }
+
+      // =========================================================================
+      // 06. CIRCULAR LINKED LIST
+      // =========================================================================
+      function mountCLL() {
+        let ring = [10, 20, 30, 40];
+        let highlightIdx = -1;
+
+        document.getElementById('controlsBox').innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="cllInput" type="number" placeholder="Value" class="w-24 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono" />
+            <button id="cllIns" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Insert Node</button>
+            <button id="cllDel" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">- Delete Head</button>
+            <button id="cllLoop" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">▶ Traverse Ring</button>
+          </div>
+        `;
+
+        function draw() {
+          setStatusTag(`Nodes: ${ring.length} | Tail.next → HEAD`);
+          if (ring.length === 0) {
+            document.getElementById('stageCanvas').innerHTML = `<div class="font-mono text-xs text-slate-400">Circular Linked List is empty.</div>`;
+            return;
+          }
+
+          const nodesHTML = ring.map((v, i) => `
+            <div class="flex items-center shrink-0">
+              <div class="flex flex-col items-center">
+                <span class="h-4 font-mono text-[10px] font-bold ${i === 0 ? 'text-emerald-500' : i === ring.length - 1 ? 'text-amber-500' : ''}">
+                  ${i === 0 ? 'HEAD ▼' : i === ring.length - 1 ? 'TAIL ▼' : ''}
+                </span>
+                <div class="px-3.5 py-2 rounded-xl border-2 font-mono font-bold text-xs sm:text-sm transition ${
+                  i === highlightIdx
+                    ? 'bg-emerald-500 text-white border-emerald-400 scale-105'
+                    : 'bg-white dark:bg-slate-800 border-indigo-500'
+                }">${v}</div>
+              </div>
+              ${i < ring.length - 1 ? '<span class="px-1.5 text-indigo-500 font-bold">→</span>' : ''}
+            </div>
+          `).join('');
+
+          document.getElementById('stageCanvas').innerHTML = `
+            <div class="w-full flex flex-col items-center overflow-x-auto py-3">
+              <div class="flex items-center justify-center min-w-max px-2">${nodesHTML}</div>
+              <div class="mt-3 w-full max-w-md flex items-center justify-between px-3 py-2 rounded-xl border-2 border-dashed border-amber-500/60 bg-amber-500/5 font-mono text-[11px] text-amber-600 dark:text-amber-300">
+                <span>↺ Loops back to HEAD (${ring[0]})</span>
+                <span>TAIL (${ring[ring.length - 1]}).next</span>
+              </div>
+            </div>
+          `;
+        }
+
+        document.getElementById('cllIns').onclick = () => {
+          stopAllIntervals();
+          const inp = document.getElementById('cllInput');
+          const v = inp.value !== '' ? Number(inp.value) : Math.floor(Math.random() * 89) + 10;
+          inp.value = '';
+          ring.push(v);
+          highlightIdx = ring.length - 1;
+          draw();
+          logStep(`Inserted ${v} at Tail and linked ${v}.next → HEAD (${ring[0]}).`, 'success');
+        };
+
+        document.getElementById('cllDel').onclick = () => {
+          stopAllIntervals();
+          if (!ring.length) return;
+          const out = ring.shift();
+          highlightIdx = 0;
+          draw();
+          logStep(`Deleted HEAD (${out}). Tail now points to new HEAD (${ring.length ? ring[0] : 'NULL'}).`, 'warn');
+        };
+
+        document.getElementById('cllLoop').onclick = () => {
+          stopAllIntervals();
+          if (!ring.length) return;
+          let step = 0;
+          const timer = registerInterval(() => {
+            highlightIdx = step % ring.length;
+            draw();
+            if (step === ring.length) {
+              clearInterval(timer);
+              logStep(`Returned to HEAD (${ring[0]}). Full circular traversal complete!`, 'success');
+              setTimeout(() => { highlightIdx = -1; draw(); }, 700);
+              return;
+            }
+            logStep(`Visiting node [${step}] = ${ring[step]}...`, 'info');
+            step++;
+          }, 550);
+        };
+
+        draw();
+        logStep('Circular Linked List ready. TAIL points directly back to HEAD.');
+      }
+
+      // =========================================================================
+      // 07. BINARY TREE & TRAVERSALS (BEFORE BST)
+      // =========================================================================
+      function mountBinaryTree() {
+        let levelArr = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+        let currentHighlight = null;
+        let visitedNodes = new Set();
+        let outputList = [];
+        let travLabel = 'Inorder';
+
+        function buildLevelTree(arr) {
+          if (!arr.length) return null;
+          const objs = arr.map(v => ({ val: v, left: null, right: null }));
+          for (let i = 0; i < objs.length; i++) {
+            if (2 * i + 1 < objs.length) objs[i].left = objs[2 * i + 1];
+            if (2 * i + 2 < objs.length) objs[i].right = objs[2 * i + 2];
+          }
+          return objs[0];
+        }
+
+        document.getElementById('controlsBox').innerHTML = `
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="btNodeInp" type="text" maxlength="3" placeholder="Label (e.g. H)" class="w-28 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
+              <button id="btInsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold">+ Insert (Level-Order)</button>
+              <button id="btRstBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Reset</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button id="btnInorder" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Inorder (L→Root→R)</button>
+              <button id="btnPreorder" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Preorder (Root→L→R)</button>
+              <button id="btnPostorder" type="button" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">Postorder (L→R→Root)</button>
+            </div>
+          </div>
+        `;
+
+        function draw() {
+          const root = buildLevelTree(levelArr);
+          setStatusTag(`Nodes: ${levelArr.length} | ${travLabel}`);
+          document.getElementById('stageCanvas').innerHTML = `
+            <div class="w-full flex flex-col items-center">
+              ${renderTreeSVG(root, { highlightVal: currentHighlight, visitedSet: visitedNodes })}
+              <div class="mt-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 w-full max-w-md text-center">
+                <div class="text-[10px] font-mono uppercase text-slate-400 mb-0.5">${travLabel} Output Sequence</div>
+                <div class="font-mono text-xs sm:text-sm font-bold text-indigo-500 min-h-[20px]">
+                  ${outputList.length ? outputList.join(' → ') : 'Tap Inorder, Preorder, or Postorder above'}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        document.getElementById('btInsBtn').onclick = () => {
+          stopAllIntervals();
+          if (levelArr.length >= 15) {
+            logStep('Maximum 15 nodes reached for clean 4-level layout.', 'warn');
+            return;
+          }
+          const inp = document.getElementById('btNodeInp');
+          const fallback = String.fromCharCode(65 + levelArr.length);
+          const label = inp.value.trim() !== '' ? inp.value.trim() : fallback;
+          inp.value = '';
+          if (levelArr.includes(label)) {
+            logStep(`Node '${label}' already exists. Enter a unique label.`, 'warn');
+            return;
+          }
+          const pIdx = Math.floor((levelArr.length - 1) / 2);
+          const side = levelArr.length % 2 === 1 ? 'Left' : 'Right';
+          const pVal = levelArr[pIdx];
+          levelArr.push(label);
+          currentHighlight = label;
+          visitedNodes = new Set();
+          outputList = [];
+          draw();
+          logStep(`Inserted '${label}' in level-order as ${side} child of '${pVal}'.`, 'success');
+        };
+
+        document.getElementById('btRstBtn').onclick = () => {
+          stopAllIntervals();
+          levelArr = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+          currentHighlight = null;
+          visitedNodes = new Set();
+          outputList = [];
+          draw();
+          logStep('Reset Binary Tree to [A, B, C, D, E, F, G].');
+        };
+
+        function animateWalk(kind) {
+          stopAllIntervals();
+          const root = buildLevelTree(levelArr);
+          if (!root) return;
+          travLabel = kind;
+          visitedNodes = new Set();
+          outputList = [];
+          const order = [];
+
+          function walk(n) {
+            if (!n) return;
+            if (kind === 'Preorder') order.push(n.val);
+            walk(n.left);
+            if (kind === 'Inorder') order.push(n.val);
+            walk(n.right);
+            if (kind === 'Postorder') order.push(n.val);
+          }
+          walk(root);
+
+          let idx = 0;
+          const timer = registerInterval(() => {
+            if (idx >= order.length) {
+              clearInterval(timer);
+              currentHighlight = null;
+              draw();
+              logStep(`${kind} Traversal finished: [ ${order.join(', ')} ]`, 'success');
+              return;
+            }
+            currentHighlight = order[idx];
+            visitedNodes.add(currentHighlight);
+            outputList.push(currentHighlight);
+            draw();
+            logStep(`${kind} Step ${idx + 1}/${order.length}: Visited '${currentHighlight}'`, 'info');
+            idx++;
+          }, 600);
+        }
+
+        document.getElementById('btnInorder').onclick = () => animateWalk('Inorder');
+        document.getElementById('btnPreorder').onclick = () => animateWalk('Preorder');
+        document.getElementById('btnPostorder').onclick = () => animateWalk('Postorder');
+
+        draw();
+        logStep('General Binary Tree loaded. Run Inorder, Preorder, or Postorder traversals.');
+      }
+
+      // =========================================================================
+      // 08. BINARY SEARCH TREE (BST)
+      // =========================================================================
+      function mountBST() {
+        class Node {
+          constructor(v) { this.val = v; this.left = null; this.right = null; }
+        }
+
+        let root = null;
+        let highlightVal = null;
+
+        function ins(n, v) {
+          if (!n) return new Node(v);
+          if (v < n.val) n.left = ins(n.left, v);
+          else if (v > n.val) n.right = ins(n.right, v);
+          return n;
+        }
+
+        function del(n, v) {
+          if (!n) return null;
+          if (v < n.val) n.left = del(n.left, v);
+          else if (v > n.val) n.right = del(n.right, v);
+          else {
+            if (!n.left) return n.right;
+            if (!n.right) return n.left;
+            let succ = n.right;
+            while (succ.left) succ = succ.left;
+            n.val = succ.val;
+            n.right = del(n.right, succ.val);
+          }
+          return n;
+        }
+
+        [50, 30, 70, 20, 40, 60, 80].forEach(v => { root = ins(root, v); });
+
+        document.getElementById('controlsBox').innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="bstInp" type="number" placeholder="Number" class="w-24 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono" />
+            <button id="bstIns" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Insert</button>
+            <button id="bstFind" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">Search</button>
+            <button id="bstDel" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Delete</button>
+            <button id="bstRst" type="button" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Reset</button>
+          </div>
+        `;
+
+        function draw() {
+          setStatusTag('Left < Parent < Right');
+          document.getElementById('stageCanvas').innerHTML = renderTreeSVG(root, { highlightVal });
+        }
+
+        document.getElementById('bstIns').onclick = () => {
+          stopAllIntervals();
+          const inp = document.getElementById('bstInp');
+          const v = inp.value !== '' ? Number(inp.value) : Math.floor(Math.random() * 89) + 10;
+          inp.value = '';
+          root = ins(root, v);
+          highlightVal = v;
+          draw();
+          logStep(`Inserted ${v}: Branched Left (<) or Right (>) from Root (${root.val}).`, 'success');
+        };
+
+        document.getElementById('bstFind').onclick = () => {
+          stopAllIntervals();
+          const raw = document.getElementById('bstInp').value;
+          if (raw === '') return logStep('Enter a number to search in BST.', 'warn');
+          const target = Number(raw);
+          const path = [];
+          let curr = root;
+          while (curr) {
+            path.push(curr);
+            if (target === curr.val) break;
+            curr = target < curr.val ? curr.left : curr.right;
+          }
+
+          let i = 0;
+          const timer = registerInterval(() => {
+            if (i >= path.length) {
+              clearInterval(timer);
+              highlightVal = null;
+              draw();
+              logStep(`Reached NULL. ${target} is not in this BST.`, 'error');
+              return;
+            }
+            const node = path[i];
+            highlightVal = node.val;
+            draw();
+            if (node.val === target) {
+              clearInterval(timer);
+              logStep(`Found ${target} in ${i + 1} step(s)!`, 'success');
+              return;
+            }
+            const hint = target < node.val ? `${target} < ${node.val} → Go Left` : `${target} > ${node.val} → Go Right`;
+            logStep(`At ${node.val}: ${hint}`, 'info');
+            i++;
+          }, 600);
+        };
+
+        document.getElementById('bstDel').onclick = () => {
+          stopAllIntervals();
+          const raw = document.getElementById('bstInp').value;
+          if (raw === '') return logStep('Enter a node number to delete.', 'warn');
+          const target = Number(raw);
+          root = del(root, target);
+          highlightVal = null;
+          draw();
+          logStep(`Deleted ${target} (if present) and maintained BST ordering.`, 'warn');
+        };
+
+        document.getElementById('bstRst').onclick = () => {
+          stopAllIntervals();
+          root = null;
+          [50, 30, 70, 20, 40, 60, 80].forEach(v => { root = ins(root, v); });
+          highlightVal = null;
+          draw();
+          logStep('Reset BST to [50, 30, 70, 20, 40, 60, 80].');
+        };
+
+        draw();
+        logStep('BST ready. Try searching 40 or inserting 25 to see Left/Right comparisons.');
+      }
+
+      // =========================================================================
+      // 09. AVL TREE (SELF-BALANCING ROTATIONS)
+      // =========================================================================
+      function mountAVL() {
+        class AVLNode {
+          constructor(v) {
+            this.val = v;
+            this.left = null;
+            this.right = null;
+            this.height = 1;
+            this.bf = 0;
+          }
+        }
+
+        let root = null;
+        let highlightVal = null;
+        let rotationNote = '';
+
+        const ht = n => (n ? n.height : 0);
+        const recalc = n => {
+          if (!n) return;
+          n.height = 1 + Math.max(ht(n.left), ht(n.right));
+          n.bf = ht(n.left) - ht(n.right);
+        };
+
+        function rotRight(y) {
+          const x = y.left;
+          const t2 = x.right;
+          x.right = y;
+          y.left = t2;
+          recalc(y);
+          recalc(x);
+          return x;
+        }
+
+        function rotLeft(x) {
+          const y = x.right;
+          const t2 = y.left;
+          y.left = x;
+          x.right = t2;
+          recalc(x);
+          recalc(y);
+          return y;
+        }
+
+        function insertAVL(node, v) {
+          if (!node) return new AVLNode(v);
+          if (v < node.val) node.left = insertAVL(node.left, v);
+          else if (v > node.val) node.right = insertAVL(node.right, v);
+          else return node;
+
+          recalc(node);
+          const b = node.bf;
+
+          if (b > 1 && v < node.left.val) {
+            rotationNote = `LL Imbalance at ${node.val} (BF=+2) → Single Right Rotation!`;
+            return rotRight(node);
+          }
+          if (b < -1 && v > node.right.val) {
+            rotationNote = `RR Imbalance at ${node.val} (BF=-2) → Single Left Rotation!`;
+            return rotLeft(node);
+          }
+          if (b > 1 && v > node.left.val) {
+            rotationNote = `LR Imbalance at ${node.val} (BF=+2) → Left-Right Double Rotation!`;
+            node.left = rotLeft(node.left);
+            return rotRight(node);
+          }
+          if (b < -1 && v < node.right.val) {
+            rotationNote = `RL Imbalance at ${node.val} (BF=-2) → Right-Left Double Rotation!`;
+            node.right = rotRight(node.right);
+            return rotLeft(node);
+          }
+          return node;
+        }
+
+        [30, 20, 40].forEach(v => { root = insertAVL(root, v); });
+
+        document.getElementById('controlsBox').innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="avlInp" type="number" placeholder="Value" class="w-24 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono" />
+            <button id="avlIns" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Insert</button>
+            <button id="avlDemoLL" type="button" class="px-2.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">Demo LL</button>
+            <button id="avlDemoRR" type="button" class="px-2.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">Demo RR</button>
+            <button id="avlDemoLR" type="button" class="px-2.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Demo LR</button>
+            <button id="avlRst" type="button" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Reset</button>
+          </div>
+        `;
+
+        function draw() {
+          setStatusTag('BF = H(L) - H(R) ∈ {-1, 0, +1}');
+          document.getElementById('stageCanvas').innerHTML = renderTreeSVG(root, { highlightVal, showBF: true });
+        }
+
+        document.getElementById('avlIns').onclick = () => {
+          const inp = document.getElementById('avlInp');
+          const v = inp.value !== '' ? Number(inp.value) : Math.floor(Math.random() * 89) + 10;
+          inp.value = '';
+          rotationNote = '';
+          root = insertAVL(root, v);
+          highlightVal = v;
+          draw();
+          if (rotationNote) {
+            logStep(`Inserted ${v}. ${rotationNote}`, 'warn');
+          } else {
+            logStep(`Inserted ${v}. All Balance Factors are within {-1, 0, +1}.`, 'success');
+          }
+        };
+
+        document.getElementById('avlDemoLL').onclick = () => {
+          root = null;
+          [30, 20].forEach(v => { root = insertAVL(root, v); });
+          rotationNote = '';
+          root = insertAVL(root, 10);
+          highlightVal = 20;
+          draw();
+          logStep(`Inserted 30, 20, 10: ${rotationNote} New root is 20.`, 'warn');
+        };
+
+        document.getElementById('avlDemoRR').onclick = () => {
+          root = null;
+          [10, 20].forEach(v => { root = insertAVL(root, v); });
+          rotationNote = '';
+          root = insertAVL(root, 30);
+          highlightVal = 20;
+          draw();
+          logStep(`Inserted 10, 20, 30: ${rotationNote} New root is 20.`, 'warn');
+        };
+
+        document.getElementById('avlDemoLR').onclick = () => {
+          root = null;
+          [30, 10].forEach(v => { root = insertAVL(root, v); });
+          rotationNote = '';
+          root = insertAVL(root, 20);
+          highlightVal = 20;
+          draw();
+          logStep(`Inserted 30, 10, 20: ${rotationNote} New root is 20.`, 'warn');
+        };
+
+        document.getElementById('avlRst').onclick = () => {
+          root = null;
+          [30, 20, 40].forEach(v => { root = insertAVL(root, v); });
+          highlightVal = null;
+          draw();
+          logStep('Reset AVL Tree to [30, 20, 40].');
+        };
+
+        draw();
+        logStep('AVL Tree loaded. Each node displays its live Balance Factor (BF).');
+      }
+
+      // =========================================================================
+      // NAVIGATION & SHELL INITIALIZATION
+      // =========================================================================
+      function switchTopic(id) {
+        try {
+          stopAllIntervals();
+          activeTopicId = id;
+          const topic = TOPICS.find(t => t.id === id) || TOPICS[0];
+
+          // Update header
+          document.getElementById('headerBadge').textContent = `${topic.num} / 09`;
+          document.getElementById('headerTitle').textContent = topic.title;
+          document.getElementById('headerSubtitle').textContent = topic.subtitle;
+          document.getElementById('traceHistory').innerHTML = '';
+
+          // Sync mobile dropdown
+          const mobileSelect = document.getElementById('mobileTopicSelect');
+          if (mobileSelect) mobileSelect.value = id;
+
+          // Sync sidebar items
+          document.querySelectorAll('.side-link').forEach(btn => {
+            const isSelected = btn.dataset.id === id;
+            btn.className = isSelected
+              ? 'side-link w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-xs font-bold bg-indigo-600 text-white shadow'
+              : 'side-link w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+          });
+
+          renderNotes(topic);
+
+          const mounters = {
+            stack: mountStack,
+            hanoi: mountHanoi,
+            queue: mountQueue,
+            sll: mountSLL,
+            sparse: mountSparse,
+            cll: mountCLL,
+            traversal: mountBinaryTree,
+            bst: mountBST,
+            avl: mountAVL
+          };
+          if (mounters[id]) mounters[id]();
+        } catch (err) {
+          console.error('Topic load error:', err);
+          logStep('Error loading module: ' + err.message, 'error');
+        }
+      }
+
+      function applyView(view) {
+        currentView = view;
+        const simCol = document.getElementById('simColumn');
+        const notesCol = document.getElementById('notesColumn');
+        document.querySelectorAll('.view-btn').forEach(b => {
+          const active = b.dataset.view === view;
+          b.className = active
+            ? 'view-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+            : 'view-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400';
+        });
+
+        if (view === 'all') {
+          simCol.className = 'xl:col-span-7 space-y-4';
+          notesCol.className = 'xl:col-span-5';
+        } else if (view === 'sim') {
+          simCol.className = 'xl:col-span-12 space-y-4';
+          notesCol.className = 'hidden';
+        } else {
+          simCol.className = 'hidden';
+          notesCol.className = 'xl:col-span-12';
+        }
+      }
+
+      function initApp() {
+        const nav = document.getElementById('sidebarNav');
+        const mobileSelect = document.getElementById('mobileTopicSelect');
+
+        TOPICS.forEach(t => {
+          // Sidebar button
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.id = t.id;
+          btn.className = 'side-link w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-xs font-medium';
+          btn.textContent = t.short;
+          btn.onclick = () => {
+            switchTopic(t.id);
+            closeDrawer();
+          };
+          nav.appendChild(btn);
+
+          // Mobile dropdown option
+          const opt = document.createElement('option');
+          opt.value = t.id;
+          opt.textContent = t.short;
+          mobileSelect.appendChild(opt);
+        });
+
+        mobileSelect.onchange = (e) => switchTopic(e.target.value);
+
+        // Drawer open/close
+        const drawer = document.getElementById('sidebarDrawer');
+        const backdrop = document.getElementById('drawerBackdrop');
+        function openDrawer() {
+          drawer.classList.remove('-translate-x-full');
+          backdrop.classList.remove('hidden');
+        }
+        function closeDrawer() {
+          drawer.classList.add('-translate-x-full');
+          backdrop.classList.add('hidden');
+        }
+        document.getElementById('openDrawerBtn').onclick = openDrawer;
+        document.getElementById('closeDrawerBtn').onclick = closeDrawer;
+        backdrop.onclick = closeDrawer;
+
+        // Theme toggles
+        const toggleDark = () => document.documentElement.classList.toggle('dark');
+        document.getElementById('themeBtnMobile').onclick = toggleDark;
+        document.getElementById('themeBtnDesktop').onclick = toggleDark;
+
+        // View switcher
+        document.querySelectorAll('.view-btn').forEach(b => {
+          b.onclick = () => applyView(b.dataset.view);
+        });
+
+        // Clear trace log
+        document.getElementById('clearTraceBtn').onclick = () => {
+          document.getElementById('traceHistory').innerHTML = '';
+        };
+
+        // Start on Topic 01
+        switchTopic('stack');
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
